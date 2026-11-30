@@ -10,6 +10,8 @@ struct Game: Identifiable {
     enum Source: String {
         case builtIn = "Built in"
         case extraGames = "Extra games"
+        /// A game with a repository of its own (synth-game, ge150pro-game).
+        case addOn = "Add-on"
         case house = "House game"
     }
 
@@ -53,6 +55,11 @@ extension Game {
              description: "Bid how many dice of a face are on the table, or call the last bid a lie. Lose a die when you're wrong; the last player with dice wins.",
              phone: "Your dice are rolled in secret under your phone.",
              source: .extraGames, color: Color(red: 0.75, green: 0.20, blue: 0.20), art: .screenshot(phone: "liars-dice-phone")),
+        Game(id: "skat", name: "Skat", players: "3–4",
+             tagline: "Germany's classic card game",
+             description: "Bid, take the skat, announce your game, ten tricks. French or German cards; AI in three styles, the strongest with a double-dummy solver.",
+             phone: "Your cards are on your phone; fling one off the top into the trick.",
+             source: .extraGames, color: Color(red: 0.32, green: 0.36, blue: 0.80), art: .screenshot(phone: "skat-phone")),
         Game(id: "chess", name: "Chess", players: "2",
              tagline: "Tap a piece, tap its square",
              description: "Clocks from bullet to classical, or none. AI from 400 to 2200 Elo, or Stockfish and the Lichess cloud.",
@@ -68,16 +75,31 @@ extension Game {
              description: "Skips, reverses, draw cards and wilds. Shout your last card and be first to 200 points.",
              phone: "Push a card off the top of your phone onto the pile.",
              source: .extraGames, color: Color(red: 0.90, green: 0.40, blue: 0.15), art: .screenshot(phone: "last-card-sling-phone")),
+        Game(id: "freecell", name: "FreeCell", players: "1",
+             tagline: "Solitaire on the board",
+             description: "Drag the cards with a finger, or tap them. Every deal can be solved; a hint shows the way and undo takes anything back.",
+             phone: "The phone joins and picks how the cards look.",
+             source: .builtIn, color: Color(red: 0.10, green: 0.50, blue: 0.45), art: .screenshot(phone: nil)),
         Game(id: "roulette", name: "Roulette", players: "1–6",
              tagline: "European single-zero roulette",
              description: "Everyone bets at once, then the wheel spins. Three AI styles. Points only, never money.",
              phone: "Place your bets from your phone.",
              source: .builtIn, color: Color(red: 0.70, green: 0.15, blue: 0.20), art: .screenshot(phone: "roulette-phone")),
+        Game(id: "fm1-synth", name: "FM-1 Synth", players: "1",
+             tagline: "A pocket synthesizer, emulated",
+             description: "Not quite a game: the M-VAVE FM-1 or the SMK-37 on the board, played by touch with as many fingers as you like.",
+             phone: "Pick one of the community's firmwares on your phone.",
+             source: .addOn, color: Color(red: 0.80, green: 0.45, blue: 0.38), art: .screenshot(phone: "fm1-synth-phone")),
         Game(id: "pachisi", name: "Pachisi", players: "2–4",
              tagline: "Race your tokens home",
              description: "Roll a 6 to leave the start, touch a token to move it, land on someone to send them back.",
              phone: "Played on the board; the phone holds your seat.",
              source: .builtIn, color: Color(red: 0.85, green: 0.65, blue: 0.10), art: .screenshot(phone: nil)),
+        Game(id: "ge150-pro", name: "GE150 Pro", players: "1",
+             tagline: "Remote control for a guitar pedal",
+             description: "Not a game either: the Mooer GE150 Pro's signal chain, settings and presets on the board. Needs the pedal on the table's USB.",
+             phone: "Switch sounds and run a click from your phone.",
+             source: .addOn, color: Color(red: 0.78, green: 0.66, blue: 0.30), art: .screenshot(phone: "ge150-pro-phone")),
         Game(id: "coin-flip", name: "Coin Flip", players: "1–8",
              tagline: "Heads or tails?",
              description: "Everyone guesses, then the coin flips. Most correct guesses wins. The quickest game at the table.",

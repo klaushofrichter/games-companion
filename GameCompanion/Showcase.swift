@@ -111,7 +111,8 @@ struct GameCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Chip(text: game.source.rawValue, color: game.color)
-                    Chip(text: "\(game.players) players", color: .white.opacity(0.7), systemImage: "person.2.fill")
+                    Chip(text: game.players == "1" ? "1 player" : "\(game.players) players", color: .white.opacity(0.7),
+                         systemImage: game.players == "1" ? "person.fill" : "person.2.fill")
                 }
                 .entrance(appeared, delay: 0.25, x: -40)
 

@@ -21,7 +21,7 @@ touch brings the pages back. The launch argument `idle=<seconds>` shortens the h
 The app icon is drawn by `tools/make-icon.swift`:
 `swift tools/make-icon.swift GameCompanion/Assets.xcassets/AppIcon.appiconset/icon.png`.
 
-The game list is bundled: the platform's built-in games and the five from extra-games are in
+The game list is bundled: the platform's built-in games, the six from extra-games and the add-ons with a repository of their own (synth-game, ge150pro-game) are in
 `GameCompanion/Game.swift`, with the board screenshots games.skylar.technology publishes in `GameCompanion/Games/`.
 
 Games that must not be in a public repository go in `GameCompanion/Private/` (git-ignored): `house-games.json` and
