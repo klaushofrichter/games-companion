@@ -14,6 +14,7 @@ final class Weather: NSObject, ObservableObject, CLLocationManagerDelegate {
         let code: Int             // WMO weather code
         let isDay: Bool
         let place: String?
+        /// When it was fetched.
         let time: Date
     }
 
@@ -52,11 +53,7 @@ final class Weather: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
-            switch manager.authorizationStatus {
-            case .notDetermined: break
-            case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
-            default: self.load(self.savedLocation)
-            }
+            if self.manager.authorizationStatus != .notDetermined { self.locate() }
         }
     }
 
@@ -98,13 +95,15 @@ final class Weather: NSObject, ObservableObject, CLLocationManagerDelegate {
                 + "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
                 + "&forecast_days=1&timezone=auto")!
             do {
-                let (data, _) = try await URLSession.shared.data(from: url)
+                let (data, response) = try await URLSession.shared.data(from: url)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
                 let r = try JSONDecoder().decode(Response.self, from: data)
                 now = Now(temperature: r.current.temperature_2m, high: r.daily.temperature_2m_max.first ?? r.current.temperature_2m,
                           low: r.daily.temperature_2m_min.first ?? r.current.temperature_2m,
                           code: r.current.weather_code, isDay: r.current.is_day == 1, place: place, time: Date())
                 problem = nil
             } catch {
+                // Shown under the last good weather, with its time, until a fetch works again.
                 problem = "Weather unavailable"
             }
         }
@@ -137,9 +136,13 @@ extension Weather.Now {
 
 /// "72°" in the phone's units (°F in the US).
 func degrees(_ celsius: Double) -> String {
-    let m = Measurement(value: celsius, unit: UnitTemperature.celsius)
+    temperatureFormatter.string(from: Measurement(value: celsius, unit: UnitTemperature.celsius))
+}
+
+private let temperatureFormatter: MeasurementFormatter = {
     let f = MeasurementFormatter()
+    f.locale = .autoupdatingCurrent
     f.numberFormatter.maximumFractionDigits = 0
     f.unitStyle = .short
-    return f.string(from: m)
-}
+    return f
+}()

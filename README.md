@@ -27,7 +27,8 @@ The game list is bundled: the platform's built-in games, the six from extra-game
 Games that must not be in a public repository go in `GameCompanion/Private/` (git-ignored): `house-games.json` and
 their pictures. The app includes them when the folder is there at build time and mixes them in with the others. Each
 entry has `id`, `name`, `players`, `tagline`, `description`, `phone`, `color` (`[r, g, b]`, 0–1) and `art`: `hexTiles`
-or `imageRow` with `images` (file names in the folder), or `marbleTrack` with a `title`.
+or `imageRow` with `images` (file names in the folder), or `marbleTrack` with a `title`. An optional `phoneImage`
+(a file name there too) shows a phone screenshot next to what the phone does.
 
 ## Deploying
 
@@ -37,7 +38,8 @@ or `imageRow` with `images` (file names in the folder), or `marbleTrack` with a 
 ./deploy.sh --check    # unsigned build only
 ```
 
-The version is `YYYY.MM.DD.N`, set at deploy time and tagged `v…` locally. The iPhone must be registered with the
+The version is `YYYY.MM.DD.N`, set at deploy time and tagged `v…` locally; the code must be committed
+(`DIRTY=1 ./deploy.sh` installs uncommitted code as version "dev", without a tag). The iPhone must be registered with the
 team on developer.apple.com (Xcode 27 can't register an iOS 16 device itself) and have Developer Mode on.
 
 ## Licence

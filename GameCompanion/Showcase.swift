@@ -12,7 +12,6 @@ struct GamesPage: View {
 
     @State private var index = 0
     @State private var shownAt = Date()
-    private let tick = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         let game = games[index]
@@ -42,8 +41,12 @@ struct GamesPage: View {
         .simultaneousGesture(SpatialTapGesture().onEnded { tap in
             step(tap.location.x < 130 ? -1 : 1)
         })
-        .onReceive(tick) { now in
-            if now.timeIntervalSince(shownAt) >= Self.interval { step(1) }
+        // Tied to the page's life, not to each rebuild of the view value.
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                if Date().timeIntervalSince(shownAt) >= Self.interval { step(1) }
+            }
         }
     }
 
@@ -63,11 +66,12 @@ struct GamesPage: View {
 
     /// One mark per game; the current one fills up until the next game comes.
     private var progress: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { context in
-            let fraction = min(1, context.date.timeIntervalSince(shownAt) / Self.interval)
-            HStack(spacing: 7) {
-                ForEach(games.indices, id: \.self) { i in
-                    if i == index {
+        HStack(spacing: 7) {
+            ForEach(games.indices, id: \.self) { i in
+                if i == index {
+                    // Only the filling mark follows the clock; the dots stay put.
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                        let fraction = min(1, context.date.timeIntervalSince(shownAt) / Self.interval)
                         Capsule()
                             .fill(Color.white.opacity(0.2))
                             .frame(width: 34, height: 6)
@@ -76,9 +80,9 @@ struct GamesPage: View {
                                     .frame(width: max(6, 34 * fraction))
                                     .shadow(color: games[i].color, radius: 4)
                             }
-                    } else {
-                        Circle().fill(Color.white.opacity(0.25)).frame(width: 6, height: 6)
                     }
+                } else {
+                    Circle().fill(Color.white.opacity(0.25)).frame(width: 6, height: 6)
                 }
             }
         }
@@ -136,7 +140,7 @@ struct GameCard: View {
 
     private var phoneRow: some View {
         HStack(alignment: .center, spacing: 14) {
-            if case .screenshot(let phone?) = game.art, let image = bundledImage(phone) {
+            if let phone = game.phoneImage, let image = bundledImage(phone) {
                 FloatingPhone(image: image, color: game.color)
             } else {
                 Image(systemName: "iphone")
@@ -146,9 +150,7 @@ struct GameCard: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("ON YOUR PHONE")
-                    .font(.system(size: 12, weight: .heavy))
-                    .tracking(1.5)
-                    .foregroundColor(.white.opacity(0.5))
+                    .sectionLabel()
                 Text(game.phone)
                     .font(.system(size: 18, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -209,10 +211,11 @@ struct Hero: View {
         }
     }
 
-    /// Each game zooms toward a different spot, so they don't all move alike.
+    /// Each game zooms toward a spot of its own (the same on every launch), so they
+    /// don't all move alike.
     private var zoomAnchor: UnitPoint {
         let anchors: [UnitPoint] = [.center, .topLeading, .bottomTrailing, .topTrailing, .bottomLeading]
-        return anchors[abs(game.id.hashValue) % anchors.count]
+        return anchors[game.id.utf8.reduce(0) { $0 + Int($1) } % anchors.count]
     }
 }
 
@@ -221,7 +224,8 @@ struct Pulse: ViewModifier {
     let color: Color
 
     func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 20)) { context in
+        // 30 fps like the other showcase animations, so they all redraw on the same frames.
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             content.shadow(color: color.opacity(0.35 + 0.25 * sin(t * 2)), radius: 14 + 6 * sin(t * 2))
         }
@@ -269,10 +273,9 @@ struct Backdrop: View {
     let color: Color
 
     private struct Spark { let x, speed, size, phase: Double }
+    // Fixed pseudo-random values, so the sparks don't jump when the view is rebuilt.
     private let sparks: [Spark] = (0..<36).map { i in
-        // Fixed pseudo-random values, so the sparks don't jump when the view is rebuilt.
-        func r(_ k: Double) -> Double { (sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1).magnitude }
-        return Spark(x: r(1), speed: 0.025 + 0.05 * r(2), size: 1.5 + 3 * r(3), phase: r(4))
+        Spark(x: noise(i, 1), speed: 0.025 + 0.05 * noise(i, 2), size: 1.5 + 3 * noise(i, 3), phase: noise(i, 4))
     }
 
     var body: some View {

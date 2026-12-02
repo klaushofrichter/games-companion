@@ -7,16 +7,19 @@ struct TablePage: View {
     @StateObject private var timer = GameTimer()
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(spacing: 18) {
-                nowPlaying
-                clock(context.date)
-                timerCard(context.date)
-                weatherCard
-                Spacer(minLength: 0)
+        VStack(spacing: 18) {
+            nowPlaying
+            // Only the clock and the timer follow the seconds.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(spacing: 18) {
+                    clock(context.date)
+                    timerCard(context.date)
+                }
             }
-            .padding(.horizontal, 20)
+            weatherCard
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 20)
     }
 
     // MARK: - Now playing
@@ -30,8 +33,7 @@ struct TablePage: View {
                 .foregroundColor(.white.opacity(0.45))
             VStack(alignment: .leading, spacing: 2) {
                 Text("NOW PLAYING")
-                    .font(.system(size: 12, weight: .heavy)).tracking(1.5)
-                    .foregroundColor(.white.opacity(0.5))
+                    .sectionLabel()
                 Text("No game running")
                     .font(.system(size: 20, weight: .bold))
                 Text("Pick a game on the table")
@@ -60,20 +62,20 @@ struct TablePage: View {
     // MARK: - Game timer
 
     private func timerCard(_ date: Date) -> some View {
-        VStack(spacing: 12) {
+        let elapsed = timer.elapsed(at: date)
+        return VStack(spacing: 12) {
             HStack {
                 Text("GAME TIMER")
-                    .font(.system(size: 12, weight: .heavy)).tracking(1.5)
-                    .foregroundColor(.white.opacity(0.5))
+                    .sectionLabel()
                 Spacer()
             }
-            Text(GameTimer.text(timer.elapsed(at: date)))
+            Text(GameTimer.text(elapsed))
                 .font(.system(size: 54, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .foregroundColor(timer.isRunning ? .white : .white.opacity(0.6))
             HStack(spacing: 12) {
                 Button { timer.toggle() } label: {
-                    Label(timer.isRunning ? "Pause" : (timer.elapsed(at: date) > 0 ? "Resume" : "Start"),
+                    Label(timer.isRunning ? "Pause" : (elapsed > 0 ? "Resume" : "Start"),
                           systemImage: timer.isRunning ? "pause.fill" : "play.fill")
                         .frame(maxWidth: .infinity, minHeight: 46)
                         .background(Capsule().fill(timer.isRunning ? Color.orange.opacity(0.85) : Color.green.opacity(0.8)))
@@ -83,7 +85,7 @@ struct TablePage: View {
                         .frame(maxWidth: .infinity, minHeight: 46)
                         .background(Capsule().fill(Color.white.opacity(0.12)))
                 }
-                .disabled(timer.elapsed(at: date) == 0)
+                .disabled(elapsed == 0)
             }
             .font(.system(size: 17, weight: .semibold))
             .foregroundColor(.white)
@@ -106,6 +108,12 @@ struct TablePage: View {
                     Text("\(now.condition.text) · H \(degrees(now.high))  L \(degrees(now.low))")
                         .font(.system(size: 15))
                         .foregroundColor(.white.opacity(0.7))
+                    if let problem = weather.problem {
+                        // The last good weather stays, saying how old it is.
+                        Text("\(problem) · from \(now.time.formatted(date: .omitted, time: .shortened))")
+                            .font(.system(size: 13))
+                            .foregroundColor(.orange.opacity(0.8))
+                    }
                     if let place = now.place {
                         Text(place)
                             .font(.system(size: 13))
@@ -175,6 +183,13 @@ final class GameTimer: ObservableObject {
 }
 
 extension View {
+    /// The small caps over a card's content: "NOW PLAYING", "ON YOUR PHONE".
+    func sectionLabel() -> some View {
+        font(.system(size: 12, weight: .heavy))
+            .tracking(1.5)
+            .foregroundColor(.white.opacity(0.5))
+    }
+
     func card() -> some View {
         padding(16)
             .frame(maxWidth: .infinity)
