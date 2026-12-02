@@ -14,7 +14,10 @@ import UIKit
 final class AmbientLight: ObservableObject {
     /// 0 = dark room ... 1 = bright room.
     @Published private(set) var level: Double = 1
-    @Published private(set) var lux: Double?
+    /// The last reading; nil until the first one (the brightness is then left to iOS).
+    private var lux: Double?
+    /// The brightness before the energy saver, given back when it ends without a reading.
+    private var brightnessBeforeSaving: CGFloat?
 
     static let interval: TimeInterval = 300
 
@@ -29,8 +32,13 @@ final class AmbientLight: ObservableObject {
         didSet {
             guard energySaving != oldValue else { return }
             if energySaving {
+                brightnessBeforeSaving = UIScreen.main.brightness
                 UIScreen.main.brightness = 0
             } else {
+                // Back to where it was first: with no reading (no camera access),
+                // nothing else would raise it again.
+                if let brightness = brightnessBeforeSaving { UIScreen.main.brightness = brightness }
+                brightnessBeforeSaving = nil
                 applyBrightness()
                 sample()
             }
@@ -48,7 +56,7 @@ final class AmbientLight: ObservableObject {
         #endif
         sample()
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.sample() }
+            Task { @MainActor [weak self] in self?.sample() }
         }
     }
 
@@ -57,10 +65,10 @@ final class AmbientLight: ObservableObject {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             sampler.measure { [weak self] lux in
-                Task { @MainActor in if let lux { self?.record(lux: lux) } }
+                Task { @MainActor [weak self] in if let lux { self?.record(lux: lux) } }
             }
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 Task { @MainActor [weak self] in if granted { self?.sample() } }
             }
         default:
@@ -69,11 +77,13 @@ final class AmbientLight: ObservableObject {
     }
 
     private func record(lux: Double) {
+        let first = self.lux == nil
         self.lux = lux
         let t = (log10(max(lux, 0.01)) - log10(darkLux)) / (log10(brightLux) - log10(darkLux))
         let newLevel = min(max(t, 0), 1)
-        // Ignore small changes so the screen doesn't flicker between samples.
-        guard abs(newLevel - level) >= 0.04 else { return }
+        // Ignore small changes so the screen doesn't flicker between samples; the
+        // first reading always sets the brightness.
+        guard first || abs(newLevel - level) >= 0.04 else { return }
         level = newLevel
         applyBrightness()
     }

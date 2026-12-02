@@ -22,14 +22,20 @@ struct ScreensaverPage: View {
     }
 }
 
-/// Fixed pseudo-random numbers, so drawings don't jump between frames.
-private func noise(_ i: Int, _ k: Double) -> Double {
+/// Fixed pseudo-random numbers in 0..<1, so drawings don't jump between frames.
+func noise(_ i: Int, _ k: Double) -> Double {
     (sin(Double(i) * 12.9898 + k * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1).magnitude
 }
 
 /// Curtains of green, teal and violet light swaying over a starry night.
 struct AuroraView: View {
     private struct Curtain { let color: Color; let base, reach, freq, speed, phase: Double }
+    private struct Star { let x, y, rate, phase, size: Double }
+    // Worked out once: only their twinkle changes from frame to frame.
+    private let stars: [Star] = (0..<70).map {
+        Star(x: noise($0, 1), y: noise($0, 2), rate: 0.3 + noise($0, 3), phase: noise($0, 4) * 10, size: 0.6 + 1.2 * noise($0, 5))
+    }
+    private let columnNoise: [Double] = (0..<1024).map { noise($0, 6) }
     private let curtains = [
         Curtain(color: Color(red: 0.25, green: 0.95, blue: 0.55), base: 0.30, reach: 0.30, freq: 1.3, speed: 0.050, phase: 0),
         Curtain(color: Color(red: 0.15, green: 0.75, blue: 0.85), base: 0.42, reach: 0.22, freq: 0.9, speed: 0.035, phase: 2.1),
@@ -44,11 +50,10 @@ struct AuroraView: View {
                          with: .linearGradient(Gradient(colors: [Color(red: 0.02, green: 0.04, blue: 0.10), .black]),
                                                startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
                 // Stars, twinkling slowly.
-                for i in 0..<70 {
-                    let p = CGPoint(x: noise(i, 1) * size.width, y: noise(i, 2) * size.height)
-                    let a = 0.15 + 0.35 * (0.5 + 0.5 * sin(t * (0.3 + noise(i, 3)) + noise(i, 4) * 10))
-                    let r = 0.6 + 1.2 * noise(i, 5)
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x, y: p.y, width: r, height: r)), with: .color(.white.opacity(a)))
+                for star in stars {
+                    let a = 0.15 + 0.35 * (0.5 + 0.5 * sin(t * star.rate + star.phase))
+                    ctx.fill(Path(ellipseIn: CGRect(x: star.x * size.width, y: star.y * size.height, width: star.size, height: star.size)),
+                             with: .color(.white.opacity(a)))
                 }
                 // Curtains: thin vertical streaks whose top edge waves, brighter here and there.
                 ctx.blendMode = .plusLighter
@@ -63,7 +68,7 @@ struct AuroraView: View {
                         let top = size.height * CGFloat(c.base + sway + ripple)
                         let stretch: Double = 0.7 + 0.3 * sin(u * .pi * 3 + t * c.speed * 4 + c.phase)
                         let height = size.height * CGFloat(c.reach * stretch)
-                        let shimmer: Double = 0.5 + 0.5 * sin(u * .pi * 4.6 - t * c.speed * 9 + c.phase + noise(column, 6))
+                        let shimmer: Double = 0.5 + 0.5 * sin(u * .pi * 4.6 - t * c.speed * 9 + c.phase + columnNoise[column % columnNoise.count])
                         let glow: Double = 0.35 + 0.65 * shimmer * shimmer
                         let rect = CGRect(x: x, y: top, width: step + 1, height: height)
                         ctx.fill(Path(rect), with: .linearGradient(

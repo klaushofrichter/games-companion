@@ -17,8 +17,8 @@ struct Game: Identifiable {
 
     /// How the game's hero picture is made.
     enum Art {
-        /// A board screenshot, `<id>.webp`, and an optional phone screenshot.
-        case screenshot(phone: String?)
+        /// A board screenshot, `<id>.webp`.
+        case screenshot
         /// Hexagonal tiles in a honeycomb (image files, repeated as needed).
         case hexTiles([String])
         /// Pictures side by side on a grid floor.
@@ -36,6 +36,8 @@ struct Game: Identifiable {
     let source: Source
     let color: Color
     let art: Art
+    /// A phone screenshot (file name in Games/ or Private/), shown next to what the phone does.
+    var phoneImage: String? = nil
 }
 
 extension Game {
@@ -44,67 +46,67 @@ extension Game {
              tagline: "Fixed-limit Texas Hold'em",
              description: "The board shows the shared cards and the pot. AI players in two styles, side pots and awards at the end.",
              phone: "Your two cards stay hidden on your phone.",
-             source: .builtIn, color: Color(red: 0.13, green: 0.55, blue: 0.33), art: .screenshot(phone: "holdem-phone")),
+             source: .builtIn, color: Color(red: 0.13, green: 0.55, blue: 0.33), art: .screenshot, phoneImage: "holdem-phone"),
         Game(id: "backgammon", name: "Backgammon", players: "2",
              tagline: "The classic race for two",
              description: "Roll, move your checkers by tap or drag, hit blots and bear off first. Matches with the doubling cube; AI up to a neural-network engine.",
              phone: "Played on the board; the phone holds your seat.",
-             source: .extraGames, color: Color(red: 0.62, green: 0.32, blue: 0.18), art: .screenshot(phone: nil)),
+             source: .extraGames, color: Color(red: 0.62, green: 0.32, blue: 0.18), art: .screenshot),
         Game(id: "liars-dice", name: "Liar's Dice", players: "2–6",
              tagline: "Bid, bluff, call the lie",
              description: "Bid how many dice of a face are on the table, or call the last bid a lie. Lose a die when you're wrong; the last player with dice wins.",
              phone: "Your dice are rolled in secret under your phone.",
-             source: .extraGames, color: Color(red: 0.75, green: 0.20, blue: 0.20), art: .screenshot(phone: "liars-dice-phone")),
+             source: .extraGames, color: Color(red: 0.75, green: 0.20, blue: 0.20), art: .screenshot, phoneImage: "liars-dice-phone"),
         Game(id: "skat", name: "Skat", players: "3–4",
              tagline: "Germany's classic card game",
              description: "Bid, take the skat, announce your game, ten tricks. French or German cards; AI in three styles, the strongest with a double-dummy solver.",
              phone: "Your cards are on your phone; fling one off the top into the trick.",
-             source: .extraGames, color: Color(red: 0.32, green: 0.36, blue: 0.80), art: .screenshot(phone: "skat-phone")),
+             source: .extraGames, color: Color(red: 0.32, green: 0.36, blue: 0.80), art: .screenshot, phoneImage: "skat-phone"),
         Game(id: "chess", name: "Chess", players: "2",
              tagline: "Tap a piece, tap its square",
              description: "Clocks from bullet to classical, or none. AI from 400 to 2200 Elo, or Stockfish and the Lichess cloud.",
              phone: "Played on the board; the phone holds your seat.",
-             source: .extraGames, color: Color(red: 0.55, green: 0.55, blue: 0.60), art: .screenshot(phone: nil)),
+             source: .extraGames, color: Color(red: 0.55, green: 0.55, blue: 0.60), art: .screenshot),
         Game(id: "mexican-train", name: "Mexican Train", players: "2–8",
              tagline: "Dominoes up to double twelve",
              description: "Grow your own train from the hub, or the Mexican train everyone shares. Animated backgrounds, its own music and sound.",
              phone: "Your tiles stay on your phone; two taps to play.",
-             source: .extraGames, color: Color(red: 0.30, green: 0.45, blue: 0.85), art: .screenshot(phone: nil)),
+             source: .extraGames, color: Color(red: 0.30, green: 0.45, blue: 0.85), art: .screenshot),
         Game(id: "last-card", name: "Last Card", players: "2–8",
              tagline: "Match the colour or the number",
              description: "Skips, reverses, draw cards and wilds. Shout your last card and be first to 200 points.",
              phone: "Push a card off the top of your phone onto the pile.",
-             source: .extraGames, color: Color(red: 0.90, green: 0.40, blue: 0.15), art: .screenshot(phone: "last-card-sling-phone")),
+             source: .extraGames, color: Color(red: 0.90, green: 0.40, blue: 0.15), art: .screenshot, phoneImage: "last-card-sling-phone"),
         Game(id: "freecell", name: "FreeCell", players: "1",
              tagline: "Solitaire on the board",
              description: "Drag the cards with a finger, or tap them. Every deal can be solved; a hint shows the way and undo takes anything back.",
              phone: "The phone joins and picks how the cards look.",
-             source: .builtIn, color: Color(red: 0.10, green: 0.50, blue: 0.45), art: .screenshot(phone: nil)),
+             source: .builtIn, color: Color(red: 0.10, green: 0.50, blue: 0.45), art: .screenshot),
         Game(id: "roulette", name: "Roulette", players: "1–6",
              tagline: "European single-zero roulette",
              description: "Everyone bets at once, then the wheel spins. Three AI styles. Points only, never money.",
              phone: "Place your bets from your phone.",
-             source: .builtIn, color: Color(red: 0.70, green: 0.15, blue: 0.20), art: .screenshot(phone: "roulette-phone")),
+             source: .builtIn, color: Color(red: 0.70, green: 0.15, blue: 0.20), art: .screenshot, phoneImage: "roulette-phone"),
         Game(id: "fm1-synth", name: "FM-1 Synth", players: "1",
              tagline: "A pocket synthesizer, emulated",
              description: "Not quite a game: the M-VAVE FM-1 or the SMK-37 on the board, played by touch with as many fingers as you like.",
              phone: "Pick one of the community's firmwares on your phone.",
-             source: .addOn, color: Color(red: 0.80, green: 0.45, blue: 0.38), art: .screenshot(phone: "fm1-synth-phone")),
+             source: .addOn, color: Color(red: 0.80, green: 0.45, blue: 0.38), art: .screenshot, phoneImage: "fm1-synth-phone"),
         Game(id: "pachisi", name: "Pachisi", players: "2–4",
              tagline: "Race your tokens home",
              description: "Roll a 6 to leave the start, touch a token to move it, land on someone to send them back.",
              phone: "Played on the board; the phone holds your seat.",
-             source: .builtIn, color: Color(red: 0.85, green: 0.65, blue: 0.10), art: .screenshot(phone: nil)),
+             source: .builtIn, color: Color(red: 0.85, green: 0.65, blue: 0.10), art: .screenshot),
         Game(id: "ge150-pro", name: "GE150 Pro", players: "1",
              tagline: "Remote control for a guitar pedal",
              description: "Not a game either: the Mooer GE150 Pro's signal chain, settings and presets on the board. Needs the pedal on the table's USB.",
              phone: "Switch sounds and run a click from your phone.",
-             source: .addOn, color: Color(red: 0.78, green: 0.66, blue: 0.30), art: .screenshot(phone: "ge150-pro-phone")),
+             source: .addOn, color: Color(red: 0.78, green: 0.66, blue: 0.30), art: .screenshot, phoneImage: "ge150-pro-phone"),
         Game(id: "coin-flip", name: "Coin Flip", players: "1–8",
              tagline: "Heads or tails?",
              description: "Everyone guesses, then the coin flips. Most correct guesses wins. The quickest game at the table.",
              phone: "Guess from your phone.",
-             source: .builtIn, color: Color(red: 0.75, green: 0.60, blue: 0.25), art: .screenshot(phone: "coin-flip-phone")),
+             source: .builtIn, color: Color(red: 0.75, green: 0.60, blue: 0.25), art: .screenshot, phoneImage: "coin-flip-phone"),
     ]
 
     /// Public and house games mixed, so the house games don't all come at the end.
@@ -141,6 +143,7 @@ extension Game {
             let title: String?
         }
         let id, name, players, tagline, description, phone: String
+        let phoneImage: String?
         let color: [Double]
         let art: ArtEntry
 
@@ -153,15 +156,22 @@ extension Game {
             }
             let c = color + [0, 0, 0]
             return Game(id: id, name: name, players: players, tagline: tagline, description: description, phone: phone,
-                        source: .house, color: Color(red: c[0], green: c[1], blue: c[2]), art: art)
+                        source: .house, color: Color(red: c[0], green: c[1], blue: c[2]), art: art, phoneImage: phoneImage)
         }
     }
 }
 
-/// Images bundled from Games/ or Private/, loaded by file name (they aren't in the asset catalog).
-func bundledImage(_ name: String, _ ext: String? = nil) -> UIImage? {
+/// Images bundled from Games/ or Private/, loaded by file name (they aren't in the
+/// asset catalog), "<name>.webp" unless the name has an extension. Kept once decoded:
+/// the showcase asks for the same pictures every few seconds, all day.
+func bundledImage(_ name: String) -> UIImage? {
+    if let cached = imageCache.object(forKey: name as NSString) { return cached }
     let file = name as NSString
-    let ext = ext ?? (file.pathExtension.isEmpty ? "webp" : file.pathExtension)
-    guard let url = Bundle.main.url(forResource: file.deletingPathExtension, withExtension: ext) else { return nil }
-    return UIImage(contentsOfFile: url.path)
+    let ext = file.pathExtension.isEmpty ? "webp" : file.pathExtension
+    guard let url = Bundle.main.url(forResource: file.deletingPathExtension, withExtension: ext),
+          let image = UIImage(contentsOfFile: url.path) else { return nil }
+    imageCache.setObject(image, forKey: name as NSString)
+    return image
 }
+
+private let imageCache = NSCache<NSString, UIImage>()

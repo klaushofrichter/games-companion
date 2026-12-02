@@ -5,6 +5,8 @@
 # Usage:
 #   ./deploy.sh [UDID] [ARG...]   build, install, launch (ARGs go to the app, e.g. page=table)
 #   ./deploy.sh --check           unsigned build only (no iPhone or Apple ID needed)
+# The code must be committed: the version tag marks what is on the iPhone.
+# DIRTY=1 deploys uncommitted code for a quick try, as version "dev", without a tag.
 # UDID may be left out when only one iPhone is reachable.
 #
 # Requires: an Apple ID added in Xcode (team in the project), `brew install
@@ -30,6 +32,12 @@ if [ -n "$CHECK" ]; then
     exit 0
 fi
 
+DIRTY=${DIRTY:-}
+if [ -z "$DIRTY" ] && [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "error: uncommitted changes; commit first (or DIRTY=1 for a dev build)" >&2
+    exit 1
+fi
+
 # The iPhone: given, or the only iPhone reachable over USB or Wi-Fi.
 if [ -z "$UDID" ]; then
     for u in $( (idevice_id -l; idevice_id -n) | sort -u); do
@@ -48,9 +56,16 @@ xcodebuild -project GameCompanion.xcodeproj -scheme GameCompanion -configuration
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration -quiet build
 
 # YYYY.MM.DD.N like iPadDash: set at deploy time, counted from the local v* tags.
+# A commit deployed before keeps its version.
 today=$(TZ=America/Chicago date +%Y.%m.%d)
-tags=$(git tag -l "v$today.*")
-VERSION="$today.$(( $(printf '%s' "$tags" | grep -c '^' || true) + 1 ))"
+if [ -n "$DIRTY" ]; then
+    VERSION=dev
+elif existing=$(git tag --points-at HEAD -l 'v*' | sort -V | tail -1) && [ -n "$existing" ]; then
+    VERSION=${existing#v}
+else
+    tags=$(git tag -l "v$today.*")
+    VERSION="$today.$(( $(printf '%s' "$tags" | grep -c '^' || true) + 1 ))"
+fi
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Info.plist"
 identity=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^Authority=\(Apple Development.*\)$/\1/p' | head -1)
 codesign -d --entitlements :- "$APP" > "$DERIVED/entitlements.plist" 2>/dev/null
@@ -62,7 +77,7 @@ cp -R "$APP" "$DERIVED/ipa/Payload/"
 # Over Wi-Fi the copy sometimes breaks off (AFC write error); one more try usually works.
 ideviceinstaller $link -u "$UDID" install "$DERIVED/GameCompanion.ipa" ||
     { [ -n "$link" ] && echo "Retrying over Wi-Fi..." && ideviceinstaller $link -u "$UDID" install "$DERIVED/GameCompanion.ipa"; }
-git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || git tag "v$VERSION"
+[ -n "$DIRTY" ] || git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || git tag "v$VERSION"
 echo "Installed version $VERSION${link:+ over Wi-Fi}"
 
 # Launch: pymobiledevice3 mounts the developer disk image iOS 16 needs (it stays

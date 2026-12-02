@@ -4,13 +4,11 @@ import SwiftUI
 /// status and a screensaver; after an hour without a touch, the energy saver.
 /// The board never depends on this phone; it only adds to it.
 struct ContentView: View {
-    enum Page: Int, CaseIterable { case games, table, screensaver }
+    enum Page: String, CaseIterable { case games, table, screensaver }
 
-    /// "page=table" or "page=screensaver" as a launch argument opens on that page (for screenshots).
-    @State private var page: Page = {
-        let args = ProcessInfo.processInfo.arguments
-        return args.contains("page=table") ? .table : args.contains("page=screensaver") ? .screensaver : .games
-    }()
+    /// "page=<name>" as a launch argument opens on that page (for screenshots).
+    @State private var page: Page = ProcessInfo.processInfo.arguments
+        .compactMap { $0.hasPrefix("page=") ? Page(rawValue: String($0.dropFirst(5))) : nil }.first ?? .games
     @StateObject private var weather = Weather()
     @StateObject private var light = AmbientLight()
     @StateObject private var idle = IdleMonitor()

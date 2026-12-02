@@ -21,7 +21,7 @@ final class IdleMonitor: ObservableObject {
         installRecognizer()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: min(30, timeout / 4), repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.check() }
+            Task { @MainActor [weak self] in self?.check() }
         }
     }
 
@@ -96,9 +96,6 @@ struct EnergySaverView: View {
     /// A pseudo-random place for this minute, inside the middle of the screen.
     private static func spot(for date: Date, in size: CGSize) -> CGPoint {
         let minute = Int(date.timeIntervalSince1970 / 60)
-        func r(_ k: Double) -> Double {
-            (sin(Double(minute) * 12.9898 + k * 78.233) * 43758.5453).truncatingRemainder(dividingBy: 1).magnitude
-        }
-        return CGPoint(x: size.width * (0.3 + 0.4 * r(1)), y: size.height * (0.2 + 0.6 * r(2)))
+        return CGPoint(x: size.width * (0.3 + 0.4 * noise(minute, 1)), y: size.height * (0.2 + 0.6 * noise(minute, 2)))
     }
 }
